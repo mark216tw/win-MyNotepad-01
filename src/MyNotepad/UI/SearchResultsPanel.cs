@@ -10,6 +10,9 @@ public sealed class SearchResultsPanel : UserControl
     private readonly ListBox _resultsList;
     private readonly List<SearchMatch> _matches = [];
     private ThemePalette _palette = ThemeService.Dark;
+    private Font? _titleFont;
+    private Font? _closeFont;
+    private Font? _listFont;
 
     public event Action<SearchMatch>? MatchActivated;
     public event Action? CloseRequested;
@@ -74,6 +77,44 @@ public sealed class SearchResultsPanel : UserControl
 
         Controls.Add(_resultsList);
         Controls.Add(_headerPanel);
+        SetUiScale(UiScaleService.DefaultPercent);
+    }
+
+    public void SetUiScale(int percent)
+    {
+        var normalized = UiScaleService.Normalize(percent);
+        _headerPanel.Height = UiScaleService.ScaleInt(26, normalized);
+        _headerPanel.Padding = UiScaleService.ScalePadding(new Padding(8, 0, 4, 0), normalized);
+        _closeButton.Width = UiScaleService.ScaleInt(26, normalized);
+
+        UiScaleService.ReplaceFont(
+            _titleLabel,
+            new Font("Segoe UI", UiScaleService.ScaleFontSize(9f, normalized), FontStyle.Bold),
+            ref _titleFont);
+        UiScaleService.ReplaceFont(
+            _closeButton,
+            new Font("Segoe UI", UiScaleService.ScaleFontSize(10f, normalized)),
+            ref _closeFont);
+        UiScaleService.ReplaceFont(
+            _resultsList,
+            new Font("Courier New", UiScaleService.ScaleFontSize(9.5f, normalized)),
+            ref _listFont);
+        _resultsList.ItemHeight = UiScaleService.ScaleInt(18, normalized);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _titleFont?.Dispose();
+            _closeFont?.Dispose();
+            _listFont?.Dispose();
+            _titleFont = null;
+            _closeFont = null;
+            _listFont = null;
+        }
+
+        base.Dispose(disposing);
     }
 
     public void ApplyTheme(ThemePalette palette)

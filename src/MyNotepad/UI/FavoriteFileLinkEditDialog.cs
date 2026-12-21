@@ -11,53 +11,54 @@ public sealed class FavoriteFileLinkEditDialog : Form
     public string LinkName => _nameBox.Text.Trim();
     public string LinkFilePath => _pathBox.Text.Trim();
 
-    public FavoriteFileLinkEditDialog(FavoriteFileLink? existing, ThemePalette palette)
+    public FavoriteFileLinkEditDialog(FavoriteFileLink? existing, ThemePalette palette, int uiScalePercent = UiScaleService.DefaultPercent)
     {
+        var scale = UiScaleService.Normalize(uiScalePercent);
         Text = existing is null ? "新增常用檔案連結" : "編輯常用檔案連結";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
-        ClientSize = new Size(480, 184);
-        Font = new Font("Segoe UI", 9.5f);
+        ClientSize = UiScaleService.ScaleSize(new Size(480, 184), scale);
+        Font = new Font("Segoe UI", UiScaleService.ScaleFontSize(9.5f, scale));
 
         var nameLabel = new Label
         {
             Text = "顯示名稱（留空將自動使用檔名）：",
-            Location = new Point(16, 16),
+            Location = new Point(UiScaleService.ScaleInt(16, scale), UiScaleService.ScaleInt(16, scale)),
             AutoSize = true
         };
 
         _nameBox = new TextBox
         {
             Text = existing?.Name ?? string.Empty,
-            Location = new Point(16, 38),
-            Width = 448,
+            Location = new Point(UiScaleService.ScaleInt(16, scale), UiScaleService.ScaleInt(38, scale)),
+            Width = UiScaleService.ScaleInt(448, scale),
             AccessibleName = "顯示名稱"
         };
 
         var pathLabel = new Label
         {
             Text = "檔案路徑：",
-            Location = new Point(16, 74),
+            Location = new Point(UiScaleService.ScaleInt(16, scale), UiScaleService.ScaleInt(74, scale)),
             AutoSize = true
         };
 
         _pathBox = new TextBox
         {
             Text = existing?.FilePath ?? string.Empty,
-            Location = new Point(16, 96),
-            Width = 356,
+            Location = new Point(UiScaleService.ScaleInt(16, scale), UiScaleService.ScaleInt(96, scale)),
+            Width = UiScaleService.ScaleInt(356, scale),
             AccessibleName = "檔案路徑"
         };
 
         var browseButton = new Button
         {
             Text = "瀏覽...",
-            Location = new Point(380, 94),
-            Width = 84,
-            Height = 30,
+            Location = new Point(UiScaleService.ScaleInt(380, scale), UiScaleService.ScaleInt(94, scale)),
+            Width = UiScaleService.ScaleInt(84, scale),
+            Height = UiScaleService.ScaleInt(30, scale),
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleCenter,
             AccessibleName = "瀏覽檔案"
@@ -68,9 +69,9 @@ public sealed class FavoriteFileLinkEditDialog : Form
         {
             Text = "確定",
             DialogResult = DialogResult.OK,
-            Location = new Point(288, 140),
-            Width = 84,
-            Height = 30,
+            Location = new Point(UiScaleService.ScaleInt(288, scale), UiScaleService.ScaleInt(140, scale)),
+            Width = UiScaleService.ScaleInt(84, scale),
+            Height = UiScaleService.ScaleInt(30, scale),
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleCenter,
             AccessibleName = "確定"
@@ -94,9 +95,9 @@ public sealed class FavoriteFileLinkEditDialog : Form
         {
             Text = "取消",
             DialogResult = DialogResult.Cancel,
-            Location = new Point(380, 140),
-            Width = 84,
-            Height = 30,
+            Location = new Point(UiScaleService.ScaleInt(380, scale), UiScaleService.ScaleInt(140, scale)),
+            Width = UiScaleService.ScaleInt(84, scale),
+            Height = UiScaleService.ScaleInt(30, scale),
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleCenter,
             AccessibleName = "取消"

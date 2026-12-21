@@ -8,38 +8,39 @@ public sealed class RenameTabDialog : Form
 
     public string TabTitle => _nameInput.Text.Trim();
 
-    public RenameTabDialog(string currentTitle, ThemePalette palette)
+    public RenameTabDialog(string currentTitle, ThemePalette palette, int uiScalePercent = UiScaleService.DefaultPercent)
     {
+        var scale = UiScaleService.Normalize(uiScalePercent);
         Text = "重新命名暫存頁簽";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
-        ClientSize = new Size(340, 124);
-        Font = new Font("Segoe UI", 9.5f);
+        ClientSize = UiScaleService.ScaleSize(new Size(340, 124), scale);
+        Font = new Font("Segoe UI", UiScaleService.ScaleFontSize(9.5f, scale));
 
         var label = new Label
         {
             Text = "頁簽名稱：",
-            Location = new Point(16, 16),
+            Location = new Point(UiScaleService.ScaleInt(16, scale), UiScaleService.ScaleInt(16, scale)),
             AutoSize = true
         };
 
         _nameInput = new TextBox
         {
             Text = currentTitle,
-            Location = new Point(16, 40),
-            Width = 308,
+            Location = new Point(UiScaleService.ScaleInt(16, scale), UiScaleService.ScaleInt(40, scale)),
+            Width = UiScaleService.ScaleInt(308, scale),
             MaxLength = 80
         };
 
         var okButton = new Button
         {
             Text = "確定",
-            Location = new Point(164, 80),
-            Width = 76,
-            Height = 30,
+            Location = new Point(UiScaleService.ScaleInt(164, scale), UiScaleService.ScaleInt(80, scale)),
+            Width = UiScaleService.ScaleInt(76, scale),
+            Height = UiScaleService.ScaleInt(30, scale),
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleCenter
         };
@@ -59,9 +60,9 @@ public sealed class RenameTabDialog : Form
         {
             Text = "取消",
             DialogResult = DialogResult.Cancel,
-            Location = new Point(248, 80),
-            Width = 76,
-            Height = 30,
+            Location = new Point(UiScaleService.ScaleInt(248, scale), UiScaleService.ScaleInt(80, scale)),
+            Width = UiScaleService.ScaleInt(76, scale),
+            Height = UiScaleService.ScaleInt(30, scale),
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleCenter
         };

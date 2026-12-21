@@ -93,6 +93,26 @@ public sealed class SessionServiceTests : IDisposable
     }
 
     [Fact]
+    public void SaveAndLoadSettingsPreservesAndNormalizesUiScalePercent()
+    {
+        var paths = new AppPaths(_tempRoot, _tempRoot);
+        var service = new SessionService(paths);
+
+        var settings = new AppSettings { UiScalePercent = 125 };
+        service.SaveSettings(settings);
+        Assert.Equal(125, service.LoadSettings().UiScalePercent);
+
+        File.WriteAllText(paths.SettingsFilePath, """{"UiScalePercent": 0}""");
+        Assert.Equal(100, service.LoadSettings().UiScalePercent);
+
+        File.WriteAllText(paths.SettingsFilePath, """{"UiScalePercent": 50}""");
+        Assert.Equal(75, service.LoadSettings().UiScalePercent);
+
+        File.WriteAllText(paths.SettingsFilePath, """{"UiScalePercent": 500}""");
+        Assert.Equal(200, service.LoadSettings().UiScalePercent);
+    }
+
+    [Fact]
     public void SaveAndLoadSettingsPreservesAndSanitizesFavoriteFileLinks()
     {
         var paths = new AppPaths(_tempRoot, _tempRoot);

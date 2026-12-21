@@ -128,6 +128,7 @@ public sealed class BackupCoordinator : IDisposable
     {
         DisplayMode = source.DisplayMode,
         ThemeColor = source.ThemeColor,
+        UiScalePercent = source.UiScalePercent,
         FontFamily = source.FontFamily,
         FontSize = source.FontSize,
         EditorZoom = source.EditorZoom,

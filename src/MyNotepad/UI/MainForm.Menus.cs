@@ -184,7 +184,9 @@ public sealed partial class MainForm
             new ToolStripSeparator(),
             CreateMenuItem("放大", Keys.Control | Keys.Oemplus, () => { if (ActiveTab?.Editor is { } ed) ed.ZoomIn(); }, "Ctrl++"),
             CreateMenuItem("縮小", Keys.Control | Keys.OemMinus, () => { if (ActiveTab?.Editor is { } ed) ed.ZoomOut(); }, "Ctrl+-"),
-            CreateMenuItem("重設縮放", Keys.Control | Keys.D0, () => { if (ActiveTab?.Editor is { } ed) ed.Zoom = 0; })
+            CreateMenuItem("重設縮放", Keys.Control | Keys.D0, () => { if (ActiveTab?.Editor is { } ed) ed.Zoom = 0; }),
+            new ToolStripSeparator(),
+            BuildUiScaleMenu()
         ]);
 
         // Encoding
@@ -320,24 +322,100 @@ public sealed partial class MainForm
         return btn;
     }
 
+    private ToolStripMenuItem BuildUiScaleMenu()
+    {
+        var scaleMenu = new ToolStripMenuItem("介面縮放");
+        scaleMenu.DropDownItems.Add(CreateMenuItem(
+            "放大介面",
+            Keys.Control | Keys.Shift | Keys.Oemplus,
+            () => SetUiScalePercent(UiScaleService.StepUp(_settings.UiScalePercent)),
+            "Ctrl+Shift++"));
+        scaleMenu.DropDownItems.Add(CreateMenuItem(
+            "縮小介面",
+            Keys.Control | Keys.Shift | Keys.OemMinus,
+            () => SetUiScalePercent(UiScaleService.StepDown(_settings.UiScalePercent)),
+            "Ctrl+Shift+-"));
+        scaleMenu.DropDownItems.Add(CreateMenuItem(
+            "重設介面縮放 (100%)",
+            Keys.Control | Keys.Shift | Keys.D0,
+            () => SetUiScalePercent(UiScaleService.DefaultPercent),
+            "Ctrl+Shift+0"));
+        scaleMenu.DropDownItems.Add(new ToolStripSeparator());
+
+        _uiScaleMenuItems.Clear();
+        foreach (var preset in UiScaleService.PresetPercents)
+        {
+            var value = preset;
+            var item = new ToolStripMenuItem($"{value}%", null, (_, _) => SetUiScalePercent(value));
+            _uiScaleMenuItems[value] = item;
+            scaleMenu.DropDownItems.Add(item);
+        }
+
+        UpdateUiScaleMenuChecks();
+        return scaleMenu;
+    }
+
+    private void UpdateUiScaleMenuChecks()
+    {
+        var current = UiScaleService.Normalize(_settings.UiScalePercent);
+        foreach (var (value, item) in _uiScaleMenuItems)
+        {
+            item.Checked = value == current;
+        }
+    }
+
+    private void ApplyUiScaleToToolStrip(int percent)
+    {
+        var normalized = UiScaleService.Normalize(percent);
+        var iconSize = UiScaleService.ScaleInt(18, normalized);
+        _toolStrip.ImageScalingSize = new Size(iconSize, iconSize);
+        _toolStrip.Padding = UiScaleService.ScalePadding(new Padding(4, 2, 4, 2), normalized);
+
+        var btnSize = new Size(UiScaleService.ScaleInt(28, normalized), UiScaleService.ScaleInt(26, normalized));
+        var dropDownSize = new Size(UiScaleService.ScaleInt(34, normalized), UiScaleService.ScaleInt(26, normalized));
+        var btnMargin = UiScaleService.ScalePadding(new Padding(1, 1, 1, 1), normalized);
+
+        foreach (ToolStripItem item in _toolStrip.Items)
+        {
+            if (item == _tbFavorites)
+            {
+                item.Size = dropDownSize;
+                item.Margin = btnMargin;
+            }
+            else if (item is ToolStripButton btn)
+            {
+                btn.Size = btnSize;
+                btn.Margin = btnMargin;
+            }
+        }
+    }
+
     private void RefreshToolbarIcons(ThemePalette palette)
     {
-        SetButtonImage(_tbNew, ToolbarIconFactory.Create(ToolbarIconKind.NewFile, palette));
-        SetButtonImage(_tbOpen, ToolbarIconFactory.Create(ToolbarIconKind.OpenFile, palette));
-        SetButtonImage(_tbFavorites, ToolbarIconFactory.Create(ToolbarIconKind.Favorites, palette));
-        SetButtonImage(_tbSave, ToolbarIconFactory.Create(ToolbarIconKind.Save, palette));
-        SetButtonImage(_tbSaveAll, ToolbarIconFactory.Create(ToolbarIconKind.SaveAll, palette));
-        SetButtonImage(_tbUndo, ToolbarIconFactory.Create(ToolbarIconKind.Undo, palette));
-        SetButtonImage(_tbRedo, ToolbarIconFactory.Create(ToolbarIconKind.Redo, palette));
-        SetButtonImage(_tbFind, ToolbarIconFactory.Create(ToolbarIconKind.Find, palette));
-        SetButtonImage(_tbReplace, ToolbarIconFactory.Create(ToolbarIconKind.Replace, palette));
-        SetButtonImage(_tbWordWrap, ToolbarIconFactory.Create(ToolbarIconKind.WordWrap, palette));
+        var iconSize = UiScaleService.ScaleInt(18, _settings.UiScalePercent);
+        SetButtonImage(_tbNew, ToolbarIconFactory.Create(ToolbarIconKind.NewFile, palette, iconSize));
+        SetButtonImage(_tbOpen, ToolbarIconFactory.Create(ToolbarIconKind.OpenFile, palette, iconSize));
+        SetButtonImage(_tbFavorites, ToolbarIconFactory.Create(ToolbarIconKind.Favorites, palette, iconSize));
+        SetButtonImage(_tbSave, ToolbarIconFactory.Create(ToolbarIconKind.Save, palette, iconSize));
+        SetButtonImage(_tbSaveAll, ToolbarIconFactory.Create(ToolbarIconKind.SaveAll, palette, iconSize));
+        SetButtonImage(_tbUndo, ToolbarIconFactory.Create(ToolbarIconKind.Undo, palette, iconSize));
+        SetButtonImage(_tbRedo, ToolbarIconFactory.Create(ToolbarIconKind.Redo, palette, iconSize));
+        SetButtonImage(_tbFind, ToolbarIconFactory.Create(ToolbarIconKind.Find, palette, iconSize));
+        SetButtonImage(_tbReplace, ToolbarIconFactory.Create(ToolbarIconKind.Replace, palette, iconSize));
+        SetButtonImage(_tbWordWrap, ToolbarIconFactory.Create(ToolbarIconKind.WordWrap, palette, iconSize));
         SetButtonImage(
             _tbDisplayMode,
-            ToolbarIconFactory.Create(palette.IsDark ? ToolbarIconKind.DisplayModeDark : ToolbarIconKind.DisplayModeLight, palette));
+            ToolbarIconFactory.Create(palette.IsDark ? ToolbarIconKind.DisplayModeDark : ToolbarIconKind.DisplayModeLight, palette, iconSize));
         _tbDisplayMode.ToolTipText = palette.IsDark ? "切換為淺色模式" : "切換為深色模式";
         _tbWordWrap.Checked = _settings.WordWrap;
     }
+
+    private ContextMenuStrip CreateThemedContextMenu() =>
+        new()
+        {
+            Renderer = ThemeService.CreateToolStripRenderer(_palette),
+            Font = _menuStrip.Font
+        };
 
     private static void SetButtonImage(ToolStripItem item, Image newImage)
     {
@@ -396,7 +474,7 @@ public sealed partial class MainForm
     private void ShowEditorContextMenu(Scintilla editor, TabDocument doc, Point location)
     {
         var hasSelection = editor.SelectionStart != editor.SelectionEnd;
-        var menu = new ContextMenuStrip { Renderer = ThemeService.CreateToolStripRenderer(_palette) };
+        var menu = CreateThemedContextMenu();
 
         var undoItem = new ToolStripMenuItem("復原 (Ctrl+Z)", null, (_, _) => editor.Undo()) { Enabled = editor.CanUndo };
         var redoItem = new ToolStripMenuItem("重做 (Ctrl+Y)", null, (_, _) => editor.Redo()) { Enabled = editor.CanRedo };
@@ -441,7 +519,7 @@ public sealed partial class MainForm
     private void ShowEolQuickMenu()
     {
         var currentEol = ActiveTab?.EolMode ?? "CRLF";
-        var menu = new ContextMenuStrip { Renderer = ThemeService.CreateToolStripRenderer(_palette) };
+        var menu = CreateThemedContextMenu();
         menu.Items.Add(new ToolStripMenuItem("Windows (CRLF)", null, (_, _) => SetActiveTabEol("CRLF")) { Checked = currentEol == "CRLF" });
         menu.Items.Add(new ToolStripMenuItem("Unix (LF)", null, (_, _) => SetActiveTabEol("LF")) { Checked = currentEol == "LF" });
         menu.Items.Add(new ToolStripMenuItem("Mac (CR)", null, (_, _) => SetActiveTabEol("CR")) { Checked = currentEol == "CR" });
@@ -452,7 +530,7 @@ public sealed partial class MainForm
     {
         var currentEnc = ActiveTab?.EncodingName ?? "UTF-8";
         var canReload = !string.IsNullOrEmpty(ActiveTab?.FilePath) && File.Exists(ActiveTab.FilePath);
-        var menu = new ContextMenuStrip { Renderer = ThemeService.CreateToolStripRenderer(_palette) };
+        var menu = CreateThemedContextMenu();
 
         foreach (var enc in EncodingService.SupportedEncodings)
         {
@@ -482,7 +560,7 @@ public sealed partial class MainForm
     private void ShowLanguageQuickMenu()
     {
         var currentLang = ActiveTab?.LanguageId ?? "text";
-        var menu = new ContextMenuStrip { Renderer = ThemeService.CreateToolStripRenderer(_palette) };
+        var menu = CreateThemedContextMenu();
         foreach (var lang in LanguageService.Languages)
         {
             var langId = lang.Id;

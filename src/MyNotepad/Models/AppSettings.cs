@@ -1,4 +1,5 @@
 using System.Drawing.Text;
+using MyNotepad.Services;
 
 namespace MyNotepad.Models;
 
@@ -6,6 +7,7 @@ public sealed class AppSettings
 {
     public string DisplayMode { get; set; } = "System";
     public string ThemeColor { get; set; } = "classic-blue";
+    public int UiScalePercent { get; set; } = UiScaleService.DefaultPercent;
     public string FontFamily { get; set; } = DetectDefaultFontFamily();
     public float FontSize { get; set; } = 11f;
     public int EditorZoom { get; set; }

@@ -8,21 +8,22 @@ public sealed class GoToLineDialog : Form
 
     public int TargetLine => (int)_lineInput.Value;
 
-    public GoToLineDialog(int currentLine, int maxLine, ThemePalette palette)
+    public GoToLineDialog(int currentLine, int maxLine, ThemePalette palette, int uiScalePercent = UiScaleService.DefaultPercent)
     {
+        var scale = UiScaleService.Normalize(uiScalePercent);
         Text = "跳至行號 (Ctrl+G)";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
-        ClientSize = new Size(300, 120);
-        Font = new Font("Segoe UI", 9.5f);
+        ClientSize = UiScaleService.ScaleSize(new Size(300, 120), scale);
+        Font = new Font("Segoe UI", UiScaleService.ScaleFontSize(9.5f, scale));
 
         var label = new Label
         {
             Text = $"行號 (1 - {Math.Max(1, maxLine)}):",
-            Location = new Point(16, 16),
+            Location = new Point(UiScaleService.ScaleInt(16, scale), UiScaleService.ScaleInt(16, scale)),
             AutoSize = true
         };
 
@@ -31,17 +32,17 @@ public sealed class GoToLineDialog : Form
             Minimum = 1,
             Maximum = Math.Max(1, maxLine),
             Value = Math.Clamp(currentLine, 1, Math.Max(1, maxLine)),
-            Location = new Point(16, 40),
-            Width = 268
+            Location = new Point(UiScaleService.ScaleInt(16, scale), UiScaleService.ScaleInt(40, scale)),
+            Width = UiScaleService.ScaleInt(268, scale)
         };
 
         var okButton = new Button
         {
             Text = "跳轉",
             DialogResult = DialogResult.OK,
-            Location = new Point(124, 78),
-            Width = 76,
-            Height = 30,
+            Location = new Point(UiScaleService.ScaleInt(124, scale), UiScaleService.ScaleInt(78, scale)),
+            Width = UiScaleService.ScaleInt(76, scale),
+            Height = UiScaleService.ScaleInt(30, scale),
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleCenter
         };
@@ -50,9 +51,9 @@ public sealed class GoToLineDialog : Form
         {
             Text = "取消",
             DialogResult = DialogResult.Cancel,
-            Location = new Point(208, 78),
-            Width = 76,
-            Height = 30,
+            Location = new Point(UiScaleService.ScaleInt(208, scale), UiScaleService.ScaleInt(78, scale)),
+            Width = UiScaleService.ScaleInt(76, scale),
+            Height = UiScaleService.ScaleInt(30, scale),
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleCenter
         };

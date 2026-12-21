@@ -1,5 +1,56 @@
 # 開發過程紀錄
 
+## 2026-12-21 - v1.7.2
+
+### 目標
+修正重啟程式後介面縮放比例（`UiScalePercent`）未記憶、被重設回 `100%` 的問題。
+
+### 變更
+- `src/MyNotepad/Services/BackupCoordinator.cs`：於 `CloneSettings` 補上 `UiScalePercent = source.UiScalePercent`。
+- `tests/MyNotepad.Tests/BackupCoordinatorTests.cs`：驗證 `EnqueueSaveSettings` 會完整保存 `UiScalePercent`。
+- `Directory.Build.props`、`docs/DEV_LOG.md`：版本遞增至 `1.7.2`。
+
+### 問題與解法
+- `BackupCoordinator.CloneSettings` 漏複製新增的 `UiScalePercent` 欄位，導致每次背景儲存 `settings.json` 時都寫回預設值 `100` → 補齊複製欄位並加入回歸測試。
+
+### 待辦
+- 無。
+
+## 2026-12-21 - v1.7.1
+
+### 目標
+修正放大介面字體後，「偏好設定 → 一般設定」中主題顏色下拉選單文字下方被截斷的問題。
+
+### 變更
+- `src/MyNotepad/UI/PreferencesDialog.cs`：將 `themeColorRow` 由 `FlowLayoutPanel` 改為 `TableLayoutPanel`（`AutoSize = true`、`AutoSizeMode = AutoSizeMode.GrowAndShrink`），並將色票垂直置中對齊、間距隨縮放調整。
+- `Directory.Build.props`、`docs/DEV_LOG.md`：版本遞增至 `1.7.1`。
+
+### 問題與解法
+- 實測確認真正原因為 `ComboBox` 在加入父控制項（繼承 `Font`）前尚未套用縮放後字型，導致 `ComboBox.Height` 維持預設字型高度（例如 150% 時僅 20px，而 `PreferredHeight` 為 33px），文字下方被直接裁切 → 在 `_displayModeCombo`、`_themeColorCombo`、`_uiScaleCombo` 建立時明確指定 `Font = Font`，使其立即更新為正確高度，並保留 `TableLayoutPanel`（`AutoSizeMode.GrowAndShrink`）以確保列高與色票對齊正確。
+
+### 待辦
+- 無。
+
+## 2026-12-21 - v1.7.0
+
+### 目標
+新增獨立於編輯器文字縮放的使用者介面縮放功能（`75%`–`200%`，預設 `100%`），並持久化保存使用者設定。
+
+### 變更
+- `src/MyNotepad/Services/UiScaleService.cs`：新增介面縮放常數、範圍正規化、步進計算與字型／尺寸／Padding 縮放輔助工具。
+- `src/MyNotepad/Models/AppSettings.cs`、`src/MyNotepad/Services/SessionService.cs`：新增 `UiScalePercent` 設定欄位並於載入／儲存時進行邊界正規化。
+- `src/MyNotepad/UI/MainForm.cs`、`src/MyNotepad/UI/MainForm.Menus.cs`：於「檢視」選單新增「介面縮放」子選單（`Ctrl+Shift++` / `Ctrl+Shift+-` / `Ctrl+Shift+0` 與 `75%`–`200%` 預設級距），即時套用縮放至主選單、工具列（含向量圖示重繪）、狀態列欄寬、動態右鍵選單與已開啟的搜尋對話框。
+- `src/MyNotepad/UI/CustomTabStrip.cs`、`src/MyNotepad/UI/ExternalChangeBar.cs`、`src/MyNotepad/UI/SearchResultsPanel.cs`：實作 `SetUiScale(int percent)` 支援自訂繪製與版面尺寸即時等比例縮放。
+- `src/MyNotepad/UI/PreferencesDialog.cs`、`src/MyNotepad/UI/FindReplaceDialog.cs`、`src/MyNotepad/UI/GoToLineDialog.cs`、`src/MyNotepad/UI/QuickSwitcherDialog.cs`、`src/MyNotepad/UI/RenameTabDialog.cs`、`src/MyNotepad/UI/FavoriteFileLinkEditDialog.cs`：新增 `uiScalePercent` 支援，`PreferencesDialog`「一般設定」加入「介面縮放」下拉選單，`FindReplaceDialog` 支援即時 `ApplyUiScale`。
+- `tests/MyNotepad.Tests/UiScaleServiceTests.cs`、`tests/MyNotepad.Tests/SessionServiceTests.cs`：新增縮放工具與設定正規化單元測試。
+- `Directory.Build.props`、`CHANGELOG.md`、`RELEASE_NOTES.md`：版本更新至 `1.7.0`。
+
+### 問題與解法
+- 工具列圖示與自訂頁簽若僅縮放 `Font` 會導致截斷或模糊 → 透過 `UiScaleService` 同步縮放 `ToolStrip` 按鈕尺寸並重新以目標尺寸呼叫 `ToolbarIconFactory.Create` 繪製向量圖示；`CustomTabStrip` 改以縮放因子計算高度、寬度與圖示幾何。
+
+### 待辦
+- 尚未於高 DPI（150%/200%）實機螢幕進行視覺微調驗證。
+
 ## 2026-12-17 - v1.6.2
 
 ### 目標

@@ -16,6 +16,8 @@ public sealed class FindReplaceDialog : Form
     private readonly Label _statusLabel;
     private readonly List<Control> _themedButtons = [];
     private ThemePalette _palette;
+    private int _uiScalePercent = UiScaleService.DefaultPercent;
+    private Font? _ownedFont;
 
     public event Action<SearchOptions>? FindNextRequested;
     public event Action<SearchOptions>? FindPreviousRequested;
@@ -28,16 +30,15 @@ public sealed class FindReplaceDialog : Form
     public FindReplaceDialog(
         ThemePalette palette,
         IReadOnlyList<string>? findHistory = null,
-        IReadOnlyList<string>? replaceHistory = null)
+        IReadOnlyList<string>? replaceHistory = null,
+        int uiScalePercent = UiScaleService.DefaultPercent)
     {
         _palette = palette;
         Text = "尋找與取代";
         FormBorderStyle = FormBorderStyle.SizableToolWindow;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
-        MinimumSize = new Size(560, 355);
-        ClientSize = new Size(576, 340);
-        Font = new Font("Segoe UI", 9f);
+        ApplyUiScale(uiScalePercent);
         KeyPreview = true;
 
         var root = new TableLayoutPanel
@@ -414,10 +415,12 @@ public sealed class FindReplaceDialog : Form
 
     private Button CreateButton(string text, int width)
     {
+        var baseSize = new Size(width, 30);
         var btn = new Button
         {
             Text = text,
-            Size = new Size(width, 30),
+            Size = UiScaleService.ScaleSize(baseSize, _uiScalePercent),
+            Tag = baseSize,
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleCenter,
             UseCompatibleTextRendering = false,
@@ -425,5 +428,45 @@ public sealed class FindReplaceDialog : Form
         };
         _themedButtons.Add(btn);
         return btn;
+    }
+
+    public void ApplyUiScale(int percent)
+    {
+        var normalized = UiScaleService.Normalize(percent);
+        _uiScalePercent = normalized;
+
+        SuspendLayout();
+        try
+        {
+            MinimumSize = UiScaleService.ScaleSize(new Size(560, 355), normalized);
+            ClientSize = UiScaleService.ScaleSize(new Size(576, 340), normalized);
+            UiScaleService.ReplaceFont(
+                this,
+                new Font("Segoe UI", UiScaleService.ScaleFontSize(9f, normalized)),
+                ref _ownedFont);
+
+            foreach (var ctrl in _themedButtons)
+            {
+                if (ctrl.Tag is Size baseSize)
+                {
+                    ctrl.Size = UiScaleService.ScaleSize(baseSize, normalized);
+                }
+            }
+        }
+        finally
+        {
+            ResumeLayout(performLayout: true);
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _ownedFont?.Dispose();
+            _ownedFont = null;
+        }
+
+        base.Dispose(disposing);
     }
 }

@@ -6,12 +6,14 @@ namespace MyNotepad.UI;
 
 public sealed class CustomTabStrip : Control
 {
-    private const int TabHeight = 32;
-    private const int MinTabWidth = 84;
-    private const int MaxTabWidth = 156;
-    private const int CloseBtnSize = 16;
-    private const int NewTabBtnWidth = 30;
-    private const int TabListBtnWidth = 28;
+    private const int BaseTabHeight = 32;
+    private const int BaseMinTabWidth = 84;
+    private const int BaseMaxTabWidth = 156;
+    private const int BaseCloseBtnSize = 16;
+    private const int BaseNewTabBtnWidth = 30;
+    private const int BaseTabListBtnWidth = 28;
+    private const float BaseFontSize = 9f;
+    private const float BasePlusFontSize = 11f;
 
     private readonly List<TabDocument> _tabs = [];
     private readonly List<Rectangle> _tabRects = [];
@@ -29,6 +31,8 @@ public sealed class CustomTabStrip : Control
     private string _lastToolTipText = string.Empty;
 
     private ThemePalette _palette = ThemeService.Dark;
+    private int _uiScalePercent = UiScaleService.DefaultPercent;
+    private Font? _ownedFont;
     private int _selectedIndex = -1;
     private int _hoverTabIndex = -1;
     private int _hoverCloseIndex = -1;
@@ -72,10 +76,29 @@ public sealed class CustomTabStrip : Control
             | ControlStyles.UserPaint,
             true);
 
-        Height = TabHeight;
+        SetUiScale(_uiScalePercent);
         Dock = DockStyle.Top;
-        Font = new Font("Segoe UI", 9f);
     }
+
+    public void SetUiScale(int percent)
+    {
+        _uiScalePercent = UiScaleService.Normalize(percent);
+        Height = UiScaleService.ScaleInt(BaseTabHeight, _uiScalePercent);
+        UiScaleService.ReplaceFont(
+            this,
+            new Font("Segoe UI", UiScaleService.ScaleFontSize(BaseFontSize, _uiScalePercent)),
+            ref _ownedFont);
+        RecalculateLayout();
+        EnsureSelectedTabVisible();
+        Invalidate();
+    }
+
+    private int TabHeight => UiScaleService.ScaleInt(BaseTabHeight, _uiScalePercent);
+    private int MinTabWidth => UiScaleService.ScaleInt(BaseMinTabWidth, _uiScalePercent);
+    private int MaxTabWidth => UiScaleService.ScaleInt(BaseMaxTabWidth, _uiScalePercent);
+    private int CloseBtnSize => UiScaleService.ScaleInt(BaseCloseBtnSize, _uiScalePercent);
+    private int NewTabBtnWidth => UiScaleService.ScaleInt(BaseNewTabBtnWidth, _uiScalePercent);
+    private int TabListBtnWidth => UiScaleService.ScaleInt(BaseTabListBtnWidth, _uiScalePercent);
 
     public void ApplyTheme(ThemePalette palette)
     {
@@ -106,6 +129,8 @@ public sealed class CustomTabStrip : Control
         if (disposing)
         {
             _toolTip.Dispose();
+            _ownedFont?.Dispose();
+            _ownedFont = null;
         }
 
         base.Dispose(disposing);
@@ -168,26 +193,30 @@ public sealed class CustomTabStrip : Control
                 g.FillRectangle(accentBrush, rect.Left, rect.Top, rect.Width, 2);
             }
 
-            var textLeft = rect.Left + 8;
+            var textLeft = rect.Left + UiScaleService.ScaleInt(8, _uiScalePercent);
 
             // Pin indicator
             if (tab.IsPinned)
             {
-                DrawPinGlyph(g, textLeft, rect.Top + (rect.Height - 10) / 2, accentBrush);
-                textLeft += 13;
+                var pinSize = UiScaleService.ScaleInt(10, _uiScalePercent);
+                DrawPinGlyph(g, textLeft, rect.Top + (rect.Height - pinSize) / 2, accentBrush, UiScaleService.GetFactor(_uiScalePercent));
+                textLeft += UiScaleService.ScaleInt(13, _uiScalePercent);
             }
 
             // Dirty indicator dot
             if (tab.IsDirty)
             {
-                var dotY = rect.Top + (rect.Height - 7) / 2;
-                g.FillEllipse(dirtyBrush, textLeft, dotY, 7, 7);
-                textLeft += 11;
+                var dotSize = UiScaleService.ScaleInt(7, _uiScalePercent);
+                var dotY = rect.Top + (rect.Height - dotSize) / 2;
+                g.FillEllipse(dirtyBrush, textLeft, dotY, dotSize, dotSize);
+                textLeft += UiScaleService.ScaleInt(11, _uiScalePercent);
             }
 
             // Title text
             var closeRect = _closeRects[i];
-            var textRight = tab.IsPinned ? rect.Right - 8 : closeRect.Left - 4;
+            var textRight = tab.IsPinned
+                ? rect.Right - UiScaleService.ScaleInt(8, _uiScalePercent)
+                : closeRect.Left - UiScaleService.ScaleInt(4, _uiScalePercent);
             var textRect = new Rectangle(textLeft, rect.Top, Math.Max(10, textRight - textLeft), rect.Height);
             TextRenderer.DrawText(
                 g,
@@ -206,8 +235,9 @@ public sealed class CustomTabStrip : Control
                     g.FillRectangle(closeHoverBrush, closeRect);
                 }
 
-                using var xPen = new Pen(i == _hoverCloseIndex ? Color.White : _palette.TextMuted, 1.4f);
-                var pad = 4;
+                var stroke = Math.Max(1.2f, 1.4f * UiScaleService.GetFactor(_uiScalePercent));
+                using var xPen = new Pen(i == _hoverCloseIndex ? Color.White : _palette.TextMuted, stroke);
+                var pad = Math.Max(2, UiScaleService.ScaleInt(4, _uiScalePercent));
                 g.DrawLine(xPen, closeRect.Left + pad, closeRect.Top + pad, closeRect.Right - pad, closeRect.Bottom - pad);
                 g.DrawLine(xPen, closeRect.Right - pad, closeRect.Top + pad, closeRect.Left + pad, closeRect.Bottom - pad);
             }
@@ -222,7 +252,7 @@ public sealed class CustomTabStrip : Control
             g.FillRectangle(hoverBrush, _newTabRect);
         }
 
-        using var plusFont = new Font(Font.FontFamily, 11f, FontStyle.Regular);
+        using var plusFont = new Font(Font.FontFamily, UiScaleService.ScaleFontSize(BasePlusFontSize, _uiScalePercent), FontStyle.Regular);
         TextRenderer.DrawText(
             g,
             "+",
@@ -239,32 +269,32 @@ public sealed class CustomTabStrip : Control
         }
 
         g.DrawLine(borderPen, _tabListRect.Left, 5, _tabListRect.Left, Height - 6);
-        DrawChevronDown(g, _tabListRect, _palette.TextPrimary);
+        DrawChevronDown(g, _tabListRect, _palette.TextPrimary, UiScaleService.GetFactor(_uiScalePercent));
     }
 
-    private static void DrawPinGlyph(Graphics g, int x, int y, Brush brush)
+    private static void DrawPinGlyph(Graphics g, int x, int y, Brush brush, float scale)
     {
         var prevMode = g.SmoothingMode;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        using var pen = new Pen(((SolidBrush)brush).Color, 1.4f);
+        using var pen = new Pen(((SolidBrush)brush).Color, Math.Max(1.2f, 1.4f * scale));
         // Pin head + needle
-        g.FillRectangle(brush, x + 2, y + 1, 6, 3);
-        g.FillRectangle(brush, x + 1, y + 4, 8, 2);
-        g.DrawLine(pen, x + 5, y + 6, x + 5, y + 10);
+        g.FillRectangle(brush, x + 2f * scale, y + 1f * scale, 6f * scale, 3f * scale);
+        g.FillRectangle(brush, x + 1f * scale, y + 4f * scale, 8f * scale, 2f * scale);
+        g.DrawLine(pen, x + 5f * scale, y + 6f * scale, x + 5f * scale, y + 10f * scale);
         g.SmoothingMode = prevMode;
     }
 
-    private static void DrawChevronDown(Graphics g, Rectangle rect, Color color)
+    private static void DrawChevronDown(Graphics g, Rectangle rect, Color color, float scale)
     {
         var prevMode = g.SmoothingMode;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        using var pen = new Pen(color, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+        using var pen = new Pen(color, Math.Max(1.3f, 1.5f * scale)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
         var cx = rect.Left + rect.Width / 2f;
         var cy = rect.Top + rect.Height / 2f;
         g.DrawLines(pen, [
-            new PointF(cx - 4f, cy - 2f),
-            new PointF(cx, cy + 2.5f),
-            new PointF(cx + 4f, cy - 2f)
+            new PointF(cx - 4f * scale, cy - 2f * scale),
+            new PointF(cx, cy + 2.5f * scale),
+            new PointF(cx + 4f * scale, cy - 2f * scale)
         ]);
         g.SmoothingMode = prevMode;
     }

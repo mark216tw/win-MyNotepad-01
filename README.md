@@ -6,7 +6,7 @@
 
 `mynotepad` 是一款輕薄、啟動迅速的 Windows 純文字編輯器。以 **.NET 10 + WinForms + Scintilla5.NET** 建置，主打「**開了就寫、關了不問、再開都在**」的編輯體驗。
 
-> 目前版本：**v1.6.2**　·　平台：Windows 11（build 22000 以上）　·　架構：x64 / arm64
+> 目前版本：**v1.7.2**　·　平台：Windows 11（build 22000 以上）　·　架構：x64 / arm64
 
 ---
 
@@ -30,8 +30,8 @@
 
 | 檔案 | 架構 | 適用對象 |
 | --- | --- | --- |
-| `mynotepad-v1.6.2-win-x64.zip` | x64 | 多數 Intel / AMD Windows 11 電腦 |
-| `mynotepad-v1.6.2-win-arm64.zip` | arm64 | Snapdragon X 等 Windows on Arm 裝置 |
+| `mynotepad-v1.7.2-win-x64.zip` | x64 | 多數 Intel / AMD Windows 11 電腦 |
+| `mynotepad-v1.7.2-win-arm64.zip` | arm64 | Snapdragon X 等 Windows on Arm 裝置 |
 
 本專案**不提供安裝程式**，下載後解壓縮即可執行。發佈檔為 **framework-dependent（非 Self-Contained）**，執行前請先安裝：
 

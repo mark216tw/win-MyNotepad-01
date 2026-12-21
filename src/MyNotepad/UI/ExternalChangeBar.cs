@@ -9,6 +9,7 @@ public sealed class ExternalChangeBar : UserControl
     private readonly Button _monitorButton;
     private readonly Button _dismissButton;
     private ThemePalette _palette = ThemeService.Dark;
+    private Font? _ownedFont;
 
     public string? TargetTabId { get; private set; }
 
@@ -53,6 +54,40 @@ public sealed class ExternalChangeBar : UserControl
 
         Controls.Add(_messageLabel);
         Controls.Add(buttonPanel);
+        SetUiScale(UiScaleService.DefaultPercent);
+    }
+
+    public void SetUiScale(int percent)
+    {
+        var normalized = UiScaleService.Normalize(percent);
+        Height = UiScaleService.ScaleInt(36, normalized);
+        Padding = UiScaleService.ScalePadding(new Padding(12, 5, 10, 5), normalized);
+        UiScaleService.ReplaceFont(
+            this,
+            new Font("Segoe UI", UiScaleService.ScaleFontSize(9f, normalized)),
+            ref _ownedFont);
+
+        var btnMinSize = new Size(UiScaleService.ScaleInt(64, normalized), UiScaleService.ScaleInt(24, normalized));
+        var btnPad = UiScaleService.ScalePadding(new Padding(6, 0, 6, 0), normalized);
+        var btnMargin = UiScaleService.ScalePadding(new Padding(6, 1, 0, 0), normalized);
+        foreach (var btn in new[] { _reloadButton, _monitorButton, _dismissButton })
+        {
+            btn.MinimumSize = btnMinSize;
+            btn.Height = btnMinSize.Height;
+            btn.Padding = btnPad;
+            btn.Margin = btnMargin;
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _ownedFont?.Dispose();
+            _ownedFont = null;
+        }
+
+        base.Dispose(disposing);
     }
 
     public void ShowExternalModification(string tabId, string fileName, bool isMonitoring)

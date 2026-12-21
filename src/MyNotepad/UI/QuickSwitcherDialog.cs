@@ -20,6 +20,7 @@ public sealed record QuickSwitcherItem(
 public sealed class QuickSwitcherDialog : Form
 {
     private readonly ThemePalette _palette;
+    private readonly int _uiScalePercent;
     private readonly IReadOnlyList<QuickSwitcherItem> _allItems;
     private readonly TextBox _searchBox;
     private readonly ListBox _listBox;
@@ -27,32 +28,36 @@ public sealed class QuickSwitcherDialog : Form
 
     public QuickSwitcherItem? SelectedItem { get; private set; }
 
-    public QuickSwitcherDialog(IReadOnlyList<QuickSwitcherItem> items, ThemePalette palette)
+    public QuickSwitcherDialog(
+        IReadOnlyList<QuickSwitcherItem> items,
+        ThemePalette palette,
+        int uiScalePercent = UiScaleService.DefaultPercent)
     {
         _palette = palette;
+        _uiScalePercent = UiScaleService.Normalize(uiScalePercent);
         _allItems = items;
 
         Text = "快速切換 (Ctrl+P)";
         FormBorderStyle = FormBorderStyle.SizableToolWindow;
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
-        MinimumSize = new Size(460, 320);
-        ClientSize = new Size(580, 400);
-        Font = new Font("Segoe UI", 9.5f);
+        MinimumSize = UiScaleService.ScaleSize(new Size(460, 320), _uiScalePercent);
+        ClientSize = UiScaleService.ScaleSize(new Size(580, 400), _uiScalePercent);
+        Font = new Font("Segoe UI", UiScaleService.ScaleFontSize(9.5f, _uiScalePercent));
         KeyPreview = true;
 
         var searchPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 46,
-            Padding = new Padding(12, 10, 12, 8)
+            Height = UiScaleService.ScaleInt(46, _uiScalePercent),
+            Padding = UiScaleService.ScalePadding(new Padding(12, 10, 12, 8), _uiScalePercent)
         };
 
         _searchBox = new TextBox
         {
             Dock = DockStyle.Fill,
             BorderStyle = BorderStyle.FixedSingle,
-            Font = new Font("Segoe UI", 10.5f),
+            Font = new Font("Segoe UI", UiScaleService.ScaleFontSize(10.5f, _uiScalePercent)),
             PlaceholderText = "輸入關鍵字篩選已開啟頁簽、常用檔案連結或最近檔案..."
         };
         _searchBox.TextChanged += (_, _) => RefreshFilter();
@@ -62,11 +67,11 @@ public sealed class QuickSwitcherDialog : Form
         _hintLabel = new Label
         {
             Dock = DockStyle.Bottom,
-            Height = 26,
-            Padding = new Padding(12, 0, 12, 0),
+            Height = UiScaleService.ScaleInt(26, _uiScalePercent),
+            Padding = UiScaleService.ScalePadding(new Padding(12, 0, 12, 0), _uiScalePercent),
             TextAlign = ContentAlignment.MiddleLeft,
             Text = "↑↓ 選擇  ·  Enter 切換／開啟  ·  Esc 關閉",
-            Font = new Font("Segoe UI", 8.5f)
+            Font = new Font("Segoe UI", UiScaleService.ScaleFontSize(8.5f, _uiScalePercent))
         };
 
         _listBox = new ListBox
@@ -74,7 +79,7 @@ public sealed class QuickSwitcherDialog : Form
             Dock = DockStyle.Fill,
             BorderStyle = BorderStyle.None,
             DrawMode = DrawMode.OwnerDrawFixed,
-            ItemHeight = 44,
+            ItemHeight = UiScaleService.ScaleInt(44, _uiScalePercent),
             IntegralHeight = false
         };
         _listBox.DrawItem += OnDrawItem;
@@ -243,13 +248,14 @@ public sealed class QuickSwitcherDialog : Form
         e.Graphics.DrawLine(borderPen, e.Bounds.Left + 8, e.Bounds.Bottom - 1, e.Bounds.Right - 8, e.Bounds.Bottom - 1);
 
         // Badge pill on right
-        using var badgeFont = new Font("Segoe UI", 8f);
+        using var badgeFont = new Font("Segoe UI", UiScaleService.ScaleFontSize(8f, _uiScalePercent));
         var badgeSize = TextRenderer.MeasureText(item.Badge, badgeFont);
+        var padH = UiScaleService.ScaleInt(16, _uiScalePercent);
         var badgeRect = new Rectangle(
-            e.Bounds.Right - badgeSize.Width - 16,
-            e.Bounds.Top + 6,
-            badgeSize.Width + 6,
-            18);
+            e.Bounds.Right - badgeSize.Width - padH,
+            e.Bounds.Top + UiScaleService.ScaleInt(6, _uiScalePercent),
+            badgeSize.Width + UiScaleService.ScaleInt(6, _uiScalePercent),
+            UiScaleService.ScaleInt(18, _uiScalePercent));
 
         using (var pillBrush = new SolidBrush(_palette.TabInactiveBack))
         {
@@ -265,12 +271,13 @@ public sealed class QuickSwitcherDialog : Form
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
 
         // Title
+        var leftPad = UiScaleService.ScaleInt(12, _uiScalePercent);
         var titleRect = new Rectangle(
-            e.Bounds.Left + 12,
-            e.Bounds.Top + 4,
-            Math.Max(40, badgeRect.Left - e.Bounds.Left - 18),
-            20);
-        using var titleFont = new Font("Segoe UI", 9.5f, isSelected ? FontStyle.Bold : FontStyle.Regular);
+            e.Bounds.Left + leftPad,
+            e.Bounds.Top + UiScaleService.ScaleInt(4, _uiScalePercent),
+            Math.Max(40, badgeRect.Left - e.Bounds.Left - UiScaleService.ScaleInt(18, _uiScalePercent)),
+            UiScaleService.ScaleInt(20, _uiScalePercent));
+        using var titleFont = new Font("Segoe UI", UiScaleService.ScaleFontSize(9.5f, _uiScalePercent), isSelected ? FontStyle.Bold : FontStyle.Regular);
         TextRenderer.DrawText(
             e.Graphics,
             item.Title,
@@ -281,11 +288,11 @@ public sealed class QuickSwitcherDialog : Form
 
         // Subtitle
         var subRect = new Rectangle(
-            e.Bounds.Left + 12,
-            e.Bounds.Top + 23,
-            Math.Max(40, e.Bounds.Width - 24),
-            18);
-        using var subFont = new Font("Segoe UI", 8.2f);
+            e.Bounds.Left + leftPad,
+            e.Bounds.Top + UiScaleService.ScaleInt(23, _uiScalePercent),
+            Math.Max(40, e.Bounds.Width - leftPad * 2),
+            UiScaleService.ScaleInt(18, _uiScalePercent));
+        using var subFont = new Font("Segoe UI", UiScaleService.ScaleFontSize(8.2f, _uiScalePercent));
         TextRenderer.DrawText(
             e.Graphics,
             item.Subtitle,

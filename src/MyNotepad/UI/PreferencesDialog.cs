@@ -23,10 +23,12 @@ public sealed class PreferencesDialog : Form
     private readonly ComboBox _displayModeCombo;
     private readonly ComboBox _themeColorCombo;
     private readonly Panel _themeColorSwatch;
+    private readonly ComboBox _uiScaleCombo;
     private readonly NumericUpDown _tabWidthInput;
     private readonly CheckBox _useSpacesCheckBox;
     private readonly NumericUpDown _largeFileThresholdInput;
     private readonly CheckBox _explorerContextMenuCheckBox;
+    private readonly int _uiScalePercent;
 
     public IReadOnlyList<FavoriteFileLink> FavoriteFileLinks => _workingLinks;
     public string DisplayMode => _displayModeCombo.SelectedIndex switch
@@ -36,19 +38,27 @@ public sealed class PreferencesDialog : Form
         _ => "System"
     };
     public string ThemeColor => (_themeColorCombo.SelectedItem as ThemeColorOption)?.Id ?? ThemeService.ThemeColors[0].Id;
+    public int UiScalePercent => _uiScaleCombo.SelectedItem is UiScaleOption opt ? opt.Percent : UiScaleService.DefaultPercent;
     public int TabWidth => (int)_tabWidthInput.Value;
     public bool UseSpacesForTabs => _useSpacesCheckBox.Checked;
     public int LargeFileThresholdMb => (int)_largeFileThresholdInput.Value;
     public bool EnableExplorerContextMenu => _explorerContextMenuCheckBox.Checked;
+
+    private sealed record UiScaleOption(int Percent)
+    {
+        public override string ToString() => $"{Percent}%";
+    }
 
     public PreferencesDialog(
         AppSettings currentSettings,
         ThemePalette palette,
         int initialCategoryIndex = 0,
         bool isExplorerContextMenuRegistered = false,
-        bool isExplorerContextMenuPathMismatch = false)
+        bool isExplorerContextMenuPathMismatch = false,
+        int uiScalePercent = UiScaleService.DefaultPercent)
     {
         _palette = palette;
+        _uiScalePercent = UiScaleService.Normalize(uiScalePercent);
         _workingLinks = SessionService.SanitizeFavoriteFileLinks(currentSettings.FavoriteFileLinks)
             .Select(l => l.Clone())
             .ToList();
@@ -59,16 +69,16 @@ public sealed class PreferencesDialog : Form
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
-        MinimumSize = new Size(680, 440);
-        ClientSize = new Size(760, 480);
-        Font = new Font("Segoe UI", 9.5f);
+        MinimumSize = UiScaleService.ScaleSize(new Size(680, 440), _uiScalePercent);
+        ClientSize = UiScaleService.ScaleSize(new Size(760, 500), _uiScalePercent);
+        Font = new Font("Segoe UI", UiScaleService.ScaleFontSize(9.5f, _uiScalePercent));
 
         // Footer bar
         var footerPanel = new Panel
         {
             Dock = DockStyle.Bottom,
-            Height = 52,
-            Padding = new Padding(12, 10, 16, 10)
+            Height = UiScaleService.ScaleInt(52, _uiScalePercent),
+            Padding = UiScaleService.ScalePadding(new Padding(12, 10, 16, 10), _uiScalePercent)
         };
         footerPanel.Paint += (_, e) =>
         {
@@ -94,8 +104,8 @@ public sealed class PreferencesDialog : Form
         var navPanel = new Panel
         {
             Dock = DockStyle.Left,
-            Width = 164,
-            Padding = new Padding(8, 12, 8, 8)
+            Width = UiScaleService.ScaleInt(164, _uiScalePercent),
+            Padding = UiScaleService.ScalePadding(new Padding(8, 12, 8, 8), _uiScalePercent)
         };
         navPanel.Paint += (_, e) =>
         {
@@ -108,7 +118,7 @@ public sealed class PreferencesDialog : Form
             Dock = DockStyle.Fill,
             BorderStyle = BorderStyle.None,
             DrawMode = DrawMode.OwnerDrawFixed,
-            ItemHeight = 34,
+            ItemHeight = UiScaleService.ScaleInt(34, _uiScalePercent),
             IntegralHeight = false,
             AccessibleName = "偏好設定分類"
         };
@@ -130,16 +140,16 @@ public sealed class PreferencesDialog : Form
         var favTitle = new Label
         {
             Text = "常用檔案連結",
-            Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+            Font = new Font("Segoe UI", UiScaleService.ScaleFontSize(11f, _uiScalePercent), FontStyle.Bold),
             Dock = DockStyle.Top,
-            Height = 28
+            Height = UiScaleService.ScaleInt(28, _uiScalePercent)
         };
 
         var favHint = new Label
         {
             Text = "設定常用檔案路徑，可從「檔案 → 常用檔案連結」快速開啟。",
             Dock = DockStyle.Top,
-            Height = 26,
+            Height = UiScaleService.ScaleInt(26, _uiScalePercent),
             ForeColor = _palette.TextMuted
         };
 
@@ -245,13 +255,13 @@ public sealed class PreferencesDialog : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
-            RowCount = 9,
+            RowCount = 10,
             Margin = Padding.Empty,
             Padding = Padding.Empty
         };
         generalLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         generalLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        for (var i = 0; i < 9; i++)
+        for (var i = 0; i < 10; i++)
         {
             generalLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         }
@@ -259,10 +269,10 @@ public sealed class PreferencesDialog : Form
         var genTitle = new Label
         {
             Text = "一般設定",
-            Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+            Font = new Font("Segoe UI", UiScaleService.ScaleFontSize(11f, _uiScalePercent), FontStyle.Bold),
             AutoSize = true,
             Anchor = AnchorStyles.Left,
-            Margin = new Padding(0, 0, 0, 14)
+            Margin = new Padding(0, 0, 0, UiScaleService.ScaleInt(14, _uiScalePercent))
         };
 
         var displayModeLabel = new Label
@@ -277,7 +287,8 @@ public sealed class PreferencesDialog : Form
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
             FlatStyle = FlatStyle.Flat,
-            Width = 180,
+            Font = Font,
+            Width = UiScaleService.ScaleInt(180, _uiScalePercent),
             Anchor = AnchorStyles.Left,
             Margin = new Padding(0, 4, 0, 4),
             AccessibleName = "顯示模式"
@@ -298,21 +309,26 @@ public sealed class PreferencesDialog : Form
             Margin = new Padding(0, 6, 16, 6)
         };
 
-        var themeColorRow = new FlowLayoutPanel
+        var themeColorRow = new TableLayoutPanel
         {
             AutoSize = true,
-            WrapContents = false,
-            FlowDirection = FlowDirection.LeftToRight,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 1,
             Anchor = AnchorStyles.Left,
             Margin = new Padding(0, 4, 0, 4),
             Padding = Padding.Empty
         };
+        themeColorRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        themeColorRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        themeColorRow.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         _themeColorSwatch = new Panel
         {
-            Size = new Size(18, 18),
+            Size = UiScaleService.ScaleSize(new Size(18, 18), _uiScalePercent),
             BorderStyle = BorderStyle.FixedSingle,
-            Margin = new Padding(0, 3, 8, 0),
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 0, UiScaleService.ScaleInt(8, _uiScalePercent), 0),
             TabStop = false
         };
 
@@ -320,7 +336,8 @@ public sealed class PreferencesDialog : Form
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
             FlatStyle = FlatStyle.Flat,
-            Width = 154,
+            Font = Font,
+            Width = UiScaleService.ScaleInt(154, _uiScalePercent),
             DisplayMember = nameof(ThemeColorOption.DisplayName),
             Anchor = AnchorStyles.Left,
             Margin = Padding.Empty,
@@ -352,8 +369,44 @@ public sealed class PreferencesDialog : Form
             }
         };
 
-        themeColorRow.Controls.Add(_themeColorSwatch);
-        themeColorRow.Controls.Add(_themeColorCombo);
+        themeColorRow.Controls.Add(_themeColorSwatch, 0, 0);
+        themeColorRow.Controls.Add(_themeColorCombo, 1, 0);
+
+        var uiScaleLabel = new Label
+        {
+            Text = "介面縮放：",
+            AutoSize = true,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 6, 16, 6)
+        };
+
+        _uiScaleCombo = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            FlatStyle = FlatStyle.Flat,
+            Font = Font,
+            Width = UiScaleService.ScaleInt(180, _uiScalePercent),
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 4, 0, 4),
+            AccessibleName = "介面縮放"
+        };
+
+        var currentUiScale = UiScaleService.Normalize(currentSettings.UiScalePercent);
+        var scaleOptions = UiScaleService.PresetPercents
+            .Append(currentUiScale)
+            .Distinct()
+            .OrderBy(v => v)
+            .Select(v => new UiScaleOption(v))
+            .ToArray();
+        _uiScaleCombo.Items.AddRange(scaleOptions);
+        for (var i = 0; i < scaleOptions.Length; i++)
+        {
+            if (scaleOptions[i].Percent == currentUiScale)
+            {
+                _uiScaleCombo.SelectedIndex = i;
+                break;
+            }
+        }
 
         var tabWidthLabel = new Label
         {
@@ -368,7 +421,7 @@ public sealed class PreferencesDialog : Form
             Minimum = 1,
             Maximum = 16,
             Value = Math.Clamp(currentSettings.TabWidth, 1, 16),
-            Width = 84,
+            Width = UiScaleService.ScaleInt(84, _uiScalePercent),
             Anchor = AnchorStyles.Left,
             Margin = new Padding(0, 4, 0, 4),
             AccessibleName = "Tab 寬度"
@@ -397,7 +450,7 @@ public sealed class PreferencesDialog : Form
             Minimum = 1,
             Maximum = 500,
             Value = Math.Clamp(currentSettings.LargeFileThresholdMb, 1, 500),
-            Width = 84,
+            Width = UiScaleService.ScaleInt(84, _uiScalePercent),
             Anchor = AnchorStyles.Left,
             Margin = new Padding(0, 4, 0, 4),
             AccessibleName = "大檔案精簡模式門檻"
@@ -406,10 +459,10 @@ public sealed class PreferencesDialog : Form
         var integrationTitle = new Label
         {
             Text = "系統整合",
-            Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+            Font = new Font("Segoe UI", UiScaleService.ScaleFontSize(10f, _uiScalePercent), FontStyle.Bold),
             AutoSize = true,
             Anchor = AnchorStyles.Left,
-            Margin = new Padding(0, 20, 0, 6)
+            Margin = new Padding(0, UiScaleService.ScaleInt(20, _uiScalePercent), 0, 6)
         };
 
         _explorerContextMenuCheckBox = new CheckBox
@@ -446,22 +499,25 @@ public sealed class PreferencesDialog : Form
         generalLayout.Controls.Add(themeColorLabel, 0, 2);
         generalLayout.Controls.Add(themeColorRow, 1, 2);
 
-        generalLayout.Controls.Add(tabWidthLabel, 0, 3);
-        generalLayout.Controls.Add(_tabWidthInput, 1, 3);
+        generalLayout.Controls.Add(uiScaleLabel, 0, 3);
+        generalLayout.Controls.Add(_uiScaleCombo, 1, 3);
 
-        generalLayout.Controls.Add(_useSpacesCheckBox, 0, 4);
+        generalLayout.Controls.Add(tabWidthLabel, 0, 4);
+        generalLayout.Controls.Add(_tabWidthInput, 1, 4);
+
+        generalLayout.Controls.Add(_useSpacesCheckBox, 0, 5);
         generalLayout.SetColumnSpan(_useSpacesCheckBox, 2);
 
-        generalLayout.Controls.Add(largeFileLabel, 0, 5);
-        generalLayout.Controls.Add(_largeFileThresholdInput, 1, 5);
+        generalLayout.Controls.Add(largeFileLabel, 0, 6);
+        generalLayout.Controls.Add(_largeFileThresholdInput, 1, 6);
 
-        generalLayout.Controls.Add(integrationTitle, 0, 6);
+        generalLayout.Controls.Add(integrationTitle, 0, 7);
         generalLayout.SetColumnSpan(integrationTitle, 2);
 
-        generalLayout.Controls.Add(_explorerContextMenuCheckBox, 0, 7);
+        generalLayout.Controls.Add(_explorerContextMenuCheckBox, 0, 8);
         generalLayout.SetColumnSpan(_explorerContextMenuCheckBox, 2);
 
-        generalLayout.Controls.Add(explorerHintLabel, 0, 8);
+        generalLayout.Controls.Add(explorerHintLabel, 0, 9);
         generalLayout.SetColumnSpan(explorerHintLabel, 2);
 
         _generalPage.Controls.Add(generalLayout);
@@ -476,7 +532,7 @@ public sealed class PreferencesDialog : Form
         AcceptButton = okButton;
         CancelButton = cancelButton;
 
-        ApplyTheme(navPanel, footerPanel, contentHost, listContainer, [favTitle, genTitle, displayModeLabel, themeColorLabel, tabWidthLabel, largeFileLabel, integrationTitle], [okButton, cancelButton]);
+        ApplyTheme(navPanel, footerPanel, contentHost, listContainer, [favTitle, genTitle, displayModeLabel, themeColorLabel, uiScaleLabel, tabWidthLabel, largeFileLabel, integrationTitle], [okButton, cancelButton]);
 
         RefreshLinksListView();
         _categoryList.SelectedIndex = Math.Clamp(initialCategoryIndex, 0, _categoryList.Items.Count - 1);
@@ -493,8 +549,8 @@ public sealed class PreferencesDialog : Form
         var btn = new Button
         {
             Text = text,
-            Width = width,
-            Height = 30,
+            Width = UiScaleService.ScaleInt(width, _uiScalePercent),
+            Height = UiScaleService.ScaleInt(30, _uiScalePercent),
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleCenter,
             Margin = new Padding(0, 0, 6, 4),
@@ -538,7 +594,7 @@ public sealed class PreferencesDialog : Form
 
         _useSpacesCheckBox.ForeColor = _palette.TextPrimary;
         _explorerContextMenuCheckBox.ForeColor = _palette.TextPrimary;
-        foreach (var combo in new[] { _displayModeCombo, _themeColorCombo })
+        foreach (var combo in new[] { _displayModeCombo, _themeColorCombo, _uiScaleCombo })
         {
             combo.BackColor = _palette.EditorBack;
             combo.ForeColor = _palette.TextPrimary;
@@ -654,7 +710,7 @@ public sealed class PreferencesDialog : Form
 
     private void AddLinkManually()
     {
-        using var dlg = new FavoriteFileLinkEditDialog(existing: null, _palette);
+        using var dlg = new FavoriteFileLinkEditDialog(existing: null, _palette, _uiScalePercent);
         if (dlg.ShowDialog(this) != DialogResult.OK)
         {
             return;
@@ -688,7 +744,7 @@ public sealed class PreferencesDialog : Form
             return;
         }
 
-        using var dlg = new FavoriteFileLinkEditDialog(_workingLinks[idx], _palette);
+        using var dlg = new FavoriteFileLinkEditDialog(_workingLinks[idx], _palette, _uiScalePercent);
         if (dlg.ShowDialog(this) != DialogResult.OK)
         {
             return;
@@ -752,9 +808,12 @@ public sealed class PreferencesDialog : Form
         }
 
         var available = Math.Max(200, _linksListView.ClientSize.Width - 4);
-        var nameWidth = Math.Clamp(available / 3, 140, 220);
+        var nameWidth = Math.Clamp(
+            available / 3,
+            UiScaleService.ScaleInt(140, _uiScalePercent),
+            UiScaleService.ScaleInt(220, _uiScalePercent));
         _linksListView.Columns[0].Width = nameWidth;
-        _linksListView.Columns[1].Width = Math.Max(120, available - nameWidth);
+        _linksListView.Columns[1].Width = Math.Max(UiScaleService.ScaleInt(120, _uiScalePercent), available - nameWidth);
     }
 
     private void OnDrawCategoryItem(object? sender, DrawItemEventArgs e)

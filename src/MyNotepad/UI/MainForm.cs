@@ -46,6 +46,10 @@ public sealed partial class MainForm : Form
     private bool _suppressZoomSync;
     private ThemePalette _palette;
     private FindReplaceDialog? _findDialog;
+    private Font? _ownedUiFont;
+    private Font? _ownedMenuFont;
+    private Font? _ownedToolStripFont;
+    private Font? _ownedStatusFont;
 
     private ToolStripMenuItem _wordWrapMenuItem = null!;
     private ToolStripMenuItem _lineNumbersMenuItem = null!;
@@ -57,6 +61,7 @@ public sealed partial class MainForm : Form
     private ToolStripMenuItem _monitorFileMenuItem = null!;
     private ToolStripMenuItem _explorerContextMenuItem = null!;
     private readonly Dictionary<string, ToolStripMenuItem> _languageMenuItems = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<int, ToolStripMenuItem> _uiScaleMenuItems = [];
 
     private ToolStripButton _tbNew = null!;
     private ToolStripButton _tbOpen = null!;
@@ -242,6 +247,7 @@ public sealed partial class MainForm : Form
             }
         };
 
+        ApplyUiScale(_settings.UiScalePercent);
         ApplyTheme(_palette);
         RestorePreviousSession();
 
@@ -398,6 +404,10 @@ public sealed partial class MainForm : Form
         _smartHighlightTimer.Dispose();
         _monitorTimer.Dispose();
         _backupCoordinator.Dispose();
+        _ownedUiFont?.Dispose();
+        _ownedMenuFont?.Dispose();
+        _ownedToolStripFont?.Dispose();
+        _ownedStatusFont?.Dispose();
         base.OnFormClosed(e);
     }
 
@@ -921,7 +931,7 @@ public sealed partial class MainForm : Form
         }
 
         var doc = _workspace.Tabs[index];
-        var menu = new ContextMenuStrip { Renderer = ThemeService.CreateToolStripRenderer(_palette) };
+        var menu = CreateThemedContextMenu();
 
         menu.Items.Add(doc.IsPinned ? "解除釘選頁簽" : "釘選頁簽", null, (_, _) => TogglePinTab(index));
         if (doc.IsUntitled)
@@ -991,7 +1001,7 @@ public sealed partial class MainForm : Form
             return;
         }
 
-        using var dlg = new RenameTabDialog(doc.Title, _palette);
+        using var dlg = new RenameTabDialog(doc.Title, _palette, _settings.UiScalePercent);
         if (dlg.ShowDialog(this) != DialogResult.OK || string.IsNullOrWhiteSpace(dlg.TabTitle))
         {
             return;
@@ -1005,7 +1015,7 @@ public sealed partial class MainForm : Form
 
     private void ShowTabListMenu(Point location)
     {
-        var menu = new ContextMenuStrip { Renderer = ThemeService.CreateToolStripRenderer(_palette) };
+        var menu = CreateThemedContextMenu();
         menu.Items.Add(CreateMenuItem("快速切換...", Keys.Control | Keys.P, ShowQuickSwitcherDialog));
         menu.Items.Add(new ToolStripSeparator());
 
@@ -1472,7 +1482,7 @@ public sealed partial class MainForm : Form
     {
         if (_findDialog is null || _findDialog.IsDisposed)
         {
-            _findDialog = new FindReplaceDialog(_palette, _settings.FindHistory, _settings.ReplaceHistory);
+            _findDialog = new FindReplaceDialog(_palette, _settings.FindHistory, _settings.ReplaceHistory, _settings.UiScalePercent);
             _findDialog.FindNextRequested += FindNext;
             _findDialog.FindPreviousRequested += FindPrevious;
             _findDialog.ReplaceRequested += ReplaceCurrent;
@@ -1729,7 +1739,7 @@ public sealed partial class MainForm : Form
             return;
         }
 
-        using var dlg = new GoToLineDialog(editor.CurrentLine + 1, editor.Lines.Count, _palette);
+        using var dlg = new GoToLineDialog(editor.CurrentLine + 1, editor.Lines.Count, _palette, _settings.UiScalePercent);
         if (dlg.ShowDialog(this) == DialogResult.OK)
         {
             var zeroLine = Math.Clamp(dlg.TargetLine - 1, 0, Math.Max(0, editor.Lines.Count - 1));
@@ -2006,7 +2016,7 @@ public sealed partial class MainForm : Form
             }
         }
 
-        using var dlg = new QuickSwitcherDialog(items, _palette);
+        using var dlg = new QuickSwitcherDialog(items, _palette, _settings.UiScalePercent);
         if (dlg.ShowDialog(this) != DialogResult.OK || dlg.SelectedItem is null)
         {
             return;
@@ -2080,6 +2090,59 @@ public sealed partial class MainForm : Form
         _settings.ThemeColor = themeColorId;
         ApplyTheme(ThemeService.Resolve(_settings.DisplayMode, _settings.ThemeColor));
         _backupCoordinator.EnqueueSaveSettings(_settings);
+    }
+
+    private void SetUiScalePercent(int percent)
+    {
+        var normalized = UiScaleService.Normalize(percent);
+        if (_settings.UiScalePercent == normalized)
+        {
+            return;
+        }
+
+        _settings.UiScalePercent = normalized;
+        ApplyUiScale(normalized);
+        _backupCoordinator.EnqueueSaveSettings(_settings);
+    }
+
+    private void ApplyUiScale(int percent)
+    {
+        var normalized = UiScaleService.Normalize(percent);
+        var uiFontSize = UiScaleService.ScaleFontSize(9f, normalized);
+
+        SuspendLayout();
+        try
+        {
+            UiScaleService.ReplaceFont(this, new Font("Segoe UI", uiFontSize), ref _ownedUiFont);
+            UiScaleService.ReplaceFont(_menuStrip, new Font("Segoe UI", uiFontSize), ref _ownedMenuFont);
+            UiScaleService.ReplaceFont(_toolStrip, new Font("Segoe UI", uiFontSize), ref _ownedToolStripFont);
+            UiScaleService.ReplaceFont(_statusStrip, new Font("Segoe UI", uiFontSize), ref _ownedStatusFont);
+
+            ApplyUiScaleToToolStrip(normalized);
+            RefreshToolbarIcons(_palette);
+
+            _tabStrip.SetUiScale(normalized);
+            _externalChangeBar.SetUiScale(normalized);
+            _resultsPanel.SetUiScale(normalized);
+            _resultsSplitter.Height = Math.Max(4, UiScaleService.ScaleInt(4, normalized));
+
+            _statusPos.Width = UiScaleService.ScaleInt(220, normalized);
+            _statusEol.Width = UiScaleService.ScaleInt(64, normalized);
+            _statusEncoding.Width = UiScaleService.ScaleInt(96, normalized);
+            _statusLanguage.Width = UiScaleService.ScaleInt(110, normalized);
+            _statusZoom.Width = UiScaleService.ScaleInt(54, normalized);
+
+            if (_findDialog is { IsDisposed: false })
+            {
+                _findDialog.ApplyUiScale(normalized);
+            }
+
+            UpdateUiScaleMenuChecks();
+        }
+        finally
+        {
+            ResumeLayout(performLayout: true);
+        }
     }
 
     private void ApplySettingsToAllEditors()
@@ -2209,7 +2272,8 @@ public sealed partial class MainForm : Form
             _palette,
             initialCategoryIndex,
             isRegistered,
-            isPathMismatch);
+            isPathMismatch,
+            _settings.UiScalePercent);
         if (dlg.ShowDialog(this) != DialogResult.OK)
         {
             return;
@@ -2221,11 +2285,18 @@ public sealed partial class MainForm : Form
         _settings.LargeFileThresholdMb = dlg.LargeFileThresholdMb;
         var themeChanged = !_settings.DisplayMode.Equals(dlg.DisplayMode, StringComparison.OrdinalIgnoreCase)
             || !ThemeService.GetColorOption(_settings.ThemeColor).Id.Equals(dlg.ThemeColor, StringComparison.OrdinalIgnoreCase);
+        var uiScaleChanged = _settings.UiScalePercent != dlg.UiScalePercent;
         if (themeChanged)
         {
             _settings.DisplayMode = dlg.DisplayMode;
             _settings.ThemeColor = dlg.ThemeColor;
             ApplyTheme(ThemeService.Resolve(_settings.DisplayMode, _settings.ThemeColor));
+        }
+
+        if (uiScaleChanged)
+        {
+            _settings.UiScalePercent = UiScaleService.Normalize(dlg.UiScalePercent);
+            ApplyUiScale(_settings.UiScalePercent);
         }
 
         ApplySettingsToAllEditors();

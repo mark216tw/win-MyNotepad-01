@@ -30,6 +30,7 @@ public sealed class SessionService
                 var loaded = JsonSerializer.Deserialize(json, AppJsonContext.Default.AppSettings);
                 if (loaded is not null)
                 {
+                    loaded.UiScalePercent = UiScaleService.Normalize(loaded.UiScalePercent);
                     loaded.FavoriteFileLinks = SanitizeFavoriteFileLinks(loaded.FavoriteFileLinks);
                     loaded.RecentFiles = SanitizeRecentFiles(loaded.RecentFiles);
                     loaded.FindHistory = SanitizeSearchHistory(loaded.FindHistory);
@@ -49,6 +50,7 @@ public sealed class SessionService
 
     public void SaveSettings(AppSettings settings)
     {
+        settings.UiScalePercent = UiScaleService.Normalize(settings.UiScalePercent);
         settings.FavoriteFileLinks = SanitizeFavoriteFileLinks(settings.FavoriteFileLinks);
         settings.RecentFiles = SanitizeRecentFiles(settings.RecentFiles);
         settings.FindHistory = SanitizeSearchHistory(settings.FindHistory);

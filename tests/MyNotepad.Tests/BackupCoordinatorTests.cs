@@ -25,7 +25,7 @@ public sealed class BackupCoordinatorTests : IDisposable
         coordinator.EnqueueSaveBackup("tab2", "temporary");
         coordinator.EnqueueDeleteBackup("tab2");
         coordinator.EnqueueSaveSession(new SessionState { ActiveTabIndex = 1, NextUntitledNumber = 3 });
-        coordinator.EnqueueSaveSettings(new AppSettings { FontSize = 14f, WordWrap = false });
+        coordinator.EnqueueSaveSettings(new AppSettings { FontSize = 14f, WordWrap = false, UiScalePercent = 125 });
 
         coordinator.FlushAndComplete(TimeSpan.FromSeconds(5));
 
@@ -39,6 +39,7 @@ public sealed class BackupCoordinatorTests : IDisposable
         var loadedSettings = sessionService.LoadSettings();
         Assert.Equal(14f, loadedSettings.FontSize);
         Assert.False(loadedSettings.WordWrap);
+        Assert.Equal(125, loadedSettings.UiScalePercent);
     }
 
     [Fact]
