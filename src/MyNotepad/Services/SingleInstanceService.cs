@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
@@ -8,6 +9,16 @@ public sealed record LaunchRequest(List<string> FilePaths, int? GoToLine);
 
 public sealed class SingleInstanceService : IDisposable
 {
+    private const uint AsfwAny = unchecked((uint)-1);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(uint dwProcessId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetNamedPipeServerProcessId(SafeHandle pipe, out uint serverProcessId);
+
     private readonly string _mutexName;
     private readonly string _pipeName;
     private Mutex? _mutex;
@@ -90,6 +101,8 @@ public sealed class SingleInstanceService : IDisposable
             using var client = new NamedPipeClientStream(".", _pipeName, PipeDirection.Out);
             client.Connect(timeoutMs);
 
+            GrantForegroundPermission(client);
+
             using var writer = new StreamWriter(client, new UTF8Encoding(false));
             writer.Write(json);
             writer.Flush();
@@ -98,6 +111,26 @@ public sealed class SingleInstanceService : IDisposable
         catch
         {
             return false;
+        }
+    }
+
+    private static void GrantForegroundPermission(NamedPipeClientStream client)
+    {
+        try
+        {
+            if (GetNamedPipeServerProcessId(client.SafePipeHandle, out var serverPid) && serverPid != 0)
+            {
+                if (AllowSetForegroundWindow(serverPid))
+                {
+                    return;
+                }
+            }
+
+            AllowSetForegroundWindow(AsfwAny);
+        }
+        catch
+        {
+            // Best-effort foreground handoff to the primary instance
         }
     }
 

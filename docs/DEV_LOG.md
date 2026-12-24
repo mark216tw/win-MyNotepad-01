@@ -1,5 +1,21 @@
 # 開發過程紀錄
 
+## 2026-12-24 - v1.7.3
+
+### 目標
+修正從檔案總管右鍵開啟檔案時，已執行的 MyNotepad 視窗偶爾無法自動還原並置頂，僅在工作列閃爍的問題。
+
+### 變更
+- `src/MyNotepad/Services/SingleInstanceService.cs`：於第二個實例透過 Named Pipe 連線成功後，呼叫 `GetNamedPipeServerProcessId` 與 `AllowSetForegroundWindow` 將前景啟動權限移交給主實例（失敗時回退 `ASFW_ANY`）。
+- `src/MyNotepad/UI/MainForm.cs`：新增 `BringWindowToForeground()`，改用 `ShowWindow(Handle, SW_RESTORE)` 還原最小化視窗（保留先前最大化狀態），搭配 `SetForegroundWindow`、`AttachThreadInput` 回退機制，並將焦點切至目前編輯器。
+- `Directory.Build.props`、`docs/DEV_LOG.md`：版本遞增至 `1.7.3`。
+
+### 問題與解法
+- 檔案總管啟動的第二個實例送出檔案路徑後直接結束，未透過 `AllowSetForegroundWindow` 將前景權限交給主實例，導致 Windows 前景鎖定機制阻擋主視窗 `Activate()` 並改為工作列閃爍；另外原本最小化時強制設為 `FormWindowState.Normal` 也會失去先前最大化狀態 → 由第二個實例主動轉交前景權限，主實例以 `SW_RESTORE` + `SetForegroundWindow`（必要時 `AttachThreadInput`）置頂視窗。
+
+### 待辦
+- 無。
+
 ## 2026-12-21 - v1.7.2
 
 ### 目標

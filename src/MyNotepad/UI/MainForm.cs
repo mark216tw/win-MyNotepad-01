@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using MyNotepad.Models;
@@ -10,6 +11,37 @@ namespace MyNotepad.UI;
 
 public sealed partial class MainForm : Form
 {
+    private const int SwRestore = 9;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool BringWindowToTop(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, [MarshalAs(UnmanagedType.Bool)] bool fAttach);
+
     private readonly AppPaths _paths;
     private readonly SessionService _sessionService;
     private readonly BackupCoordinator _backupCoordinator;
@@ -1442,14 +1474,60 @@ public sealed partial class MainForm : Form
 
         if (activateWindow)
         {
-            if (WindowState == FormWindowState.Minimized)
-            {
-                WindowState = FormWindowState.Normal;
-            }
-
-            Activate();
-            BringToFront();
+            BringWindowToForeground();
         }
+    }
+
+    private void BringWindowToForeground()
+    {
+        if (!Visible)
+        {
+            Show();
+        }
+
+        if (IsIconic(Handle) || WindowState == FormWindowState.Minimized)
+        {
+            // SW_RESTORE restores minimized window back to its previous state (Normal or Maximized)
+            ShowWindow(Handle, SwRestore);
+        }
+
+        Activate();
+        BringToFront();
+        SetForegroundWindow(Handle);
+
+        if (GetForegroundWindow() != Handle)
+        {
+            var foregroundHwnd = GetForegroundWindow();
+            var foregroundThreadId = foregroundHwnd != IntPtr.Zero
+                ? GetWindowThreadProcessId(foregroundHwnd, out _)
+                : 0;
+            var currentThreadId = GetCurrentThreadId();
+
+            if (foregroundThreadId != 0 && foregroundThreadId != currentThreadId)
+            {
+                var attached = false;
+                try
+                {
+                    attached = AttachThreadInput(foregroundThreadId, currentThreadId, true);
+                    BringWindowToTop(Handle);
+                    SetForegroundWindow(Handle);
+                }
+                finally
+                {
+                    if (attached)
+                    {
+                        AttachThreadInput(foregroundThreadId, currentThreadId, false);
+                    }
+                }
+            }
+            else
+            {
+                BringWindowToTop(Handle);
+                SetForegroundWindow(Handle);
+            }
+        }
+
+        ActiveTab?.Editor?.Focus();
     }
 
     private void OnFormDragEnter(object? sender, DragEventArgs e)
