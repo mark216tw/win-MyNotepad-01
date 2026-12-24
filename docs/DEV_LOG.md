@@ -1,5 +1,21 @@
 # 開發過程紀錄
 
+## 2026-12-24 - v1.7.4
+
+### 目標
+新增 `Alt+Q` 快捷鍵，功能與 `Ctrl+Tab` 相同（循環切換至下一個頁簽）。
+
+### 變更
+- `src/MyNotepad/UI/MainForm.cs`：於 `ProcessCmdKey` 中將 `Keys.Alt | Keys.Q` 導向與 `Keys.Control | Keys.Tab` 相同的循環切換頁簽邏輯。
+- `docs/USAGE.md`、`CHANGELOG.md`、`RELEASE_NOTES.md`、`README.md`、`docs/DEV_LOG.md`：更新頁簽切換快捷鍵說明、版本資訊與版本紀錄。
+- `Directory.Build.props`：版本遞增至 `1.7.4`。
+
+### 問題與解法
+- 無。
+
+### 待辦
+- 無。
+
 ## 2026-12-24 - v1.7.3
 
 ### 目標

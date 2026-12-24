@@ -2567,7 +2567,7 @@ public sealed partial class MainForm : Form
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (keyData == (Keys.Control | Keys.Tab))
+        if (keyData == (Keys.Control | Keys.Tab) || keyData == (Keys.Alt | Keys.Q))
         {
             if (_workspace.Tabs.Count > 1)
             {
